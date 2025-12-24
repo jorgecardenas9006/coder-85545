@@ -1,52 +1,79 @@
 import PetDTO from "../dto/Pet.dto.js";
-import { petsService } from "../services/index.js"
+import { petsService } from "../services/index.js";
 import __dirname from "../utils/index.js";
+import logger from "../utils/logger.js";
+import { AppError, ErrorTypes } from "../middlewares/errorHandler.js";
 
-const getAllPets = async(req,res)=>{
+const getAllPets = async (req, res) => {
     const pets = await petsService.getAll();
-    res.send({status:"success",payload:pets})
-}
+    logger.debug(`Retrieved ${pets.length} pets`);
+    res.send({ status: "success", payload: pets });
+};
 
-const createPet = async(req,res)=> {
-    const {name,specie,birthDate} = req.body;
-    if(!name||!specie||!birthDate) return res.status(400).send({status:"error",error:"Incomplete values"})
-    const pet = PetDTO.getPetInputFrom({name,specie,birthDate});
+const createPet = async (req, res) => {
+    const { name, specie, birthDate } = req.body;
+    
+    if (!name || !specie || !birthDate) {
+        throw new AppError(ErrorTypes.INVALID_PARAMS, "Incomplete values", { 
+            required: ["name", "specie", "birthDate"] 
+        });
+    }
+    
+    const pet = PetDTO.getPetInputFrom({ name, specie, birthDate });
     const result = await petsService.create(pet);
-    res.send({status:"success",payload:result})
-}
+    
+    logger.info(`Pet created: ${name} (${specie})`);
+    res.send({ status: "success", payload: result });
+};
 
-const updatePet = async(req,res) =>{
+const updatePet = async (req, res) => {
     const petUpdateBody = req.body;
     const petId = req.params.pid;
-    const result = await petsService.update(petId,petUpdateBody);
-    res.send({status:"success",message:"pet updated"})
-}
+    
+    await petsService.update(petId, petUpdateBody);
+    
+    logger.info(`Pet updated: ${petId}`);
+    res.send({ status: "success", message: "pet updated" });
+};
 
-const deletePet = async(req,res)=> {
+const deletePet = async (req, res) => {
     const petId = req.params.pid;
-    const result = await petsService.delete(petId);
-    res.send({status:"success",message:"pet deleted"});
-}
+    
+    await petsService.delete(petId);
+    
+    logger.info(`Pet deleted: ${petId}`);
+    res.send({ status: "success", message: "pet deleted" });
+};
 
-const createPetWithImage = async(req,res) =>{
+const createPetWithImage = async (req, res) => {
     const file = req.file;
-    const {name,specie,birthDate} = req.body;
-    if(!name||!specie||!birthDate) return res.status(400).send({status:"error",error:"Incomplete values"})
-    console.log(file);
+    const { name, specie, birthDate } = req.body;
+    
+    if (!name || !specie || !birthDate) {
+        throw new AppError(ErrorTypes.INVALID_PARAMS, "Incomplete values", { 
+            required: ["name", "specie", "birthDate"] 
+        });
+    }
+    
+    logger.debug(`Creating pet with image: ${file?.filename}`);
+    
     const pet = PetDTO.getPetInputFrom({
         name,
         specie,
         birthDate,
-        image:`${__dirname}/../public/img/${file.filename}`
+        image: `${__dirname}/../public/img/${file.filename}`
     });
-    console.log(pet);
+    
     const result = await petsService.create(pet);
-    res.send({status:"success",payload:result})
-}
+    
+    logger.info(`Pet created with image: ${name} (${specie})`);
+    res.send({ status: "success", payload: result });
+};
+
 export default {
     getAllPets,
     createPet,
     updatePet,
     deletePet,
     createPetWithImage
-}
+};

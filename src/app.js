@@ -8,20 +8,30 @@ import adoptionsRouter from './routes/adoption.router.js';
 import sessionsRouter from './routes/sessions.router.js';
 import mocksRouter from './routes/mocks.router.js';
 
+import logger, { httpLogger } from './utils/logger.js';
+import errorHandler from './middlewares/errorHandler.js';
+
 const app = express();
-const PORT = process.env.PORT||8080;
-const connection = mongoose.connect(process.env.MONGO_URL || 'mongodb://localhost:27017/adoptme')
+const PORT = process.env.PORT || 8080;
 
-connection.then(()=>console.log('Connected to MongoDB'))
-.catch((error)=>console.log(error));
+// Conexión a MongoDB
+mongoose.connect(process.env.MONGO_URL || 'mongodb://localhost:27017/adoptme')
+    .then(() => logger.info('Connected to MongoDB'))
+    .catch((error) => logger.fatal('Failed to connect to MongoDB', { error: error.message }));
 
+// Middlewares
 app.use(express.json());
 app.use(cookieParser());
+app.use(httpLogger);
 
-app.use('/api/users',usersRouter);
-app.use('/api/pets',petsRouter);
-app.use('/api/adoptions',adoptionsRouter);
-app.use('/api/sessions',sessionsRouter);
-app.use('/api/mocks',mocksRouter);
+// Routes
+app.use('/api/users', usersRouter);
+app.use('/api/pets', petsRouter);
+app.use('/api/adoptions', adoptionsRouter);
+app.use('/api/sessions', sessionsRouter);
+app.use('/api/mocks', mocksRouter);
 
-app.listen(PORT,()=>console.log(`Listening on ${PORT}`))
+// Error handler (debe ir al final)
+app.use(errorHandler);
+
+app.listen(PORT, () => logger.info(`Server listening on port ${PORT}`));

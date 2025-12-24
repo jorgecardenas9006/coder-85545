@@ -1,35 +1,51 @@
-import { usersService } from "../services/index.js"
+import { usersService } from "../services/index.js";
+import logger from "../utils/logger.js";
+import { AppError, ErrorTypes } from "../middlewares/errorHandler.js";
 
-const getAllUsers = async(req,res)=>{
+const getAllUsers = async (req, res) => {
     const users = await usersService.getAll();
-    res.send({status:"success",payload:users})
-}
+    logger.debug(`Retrieved ${users.length} users`);
+    res.send({ status: "success", payload: users });
+};
 
-const getUser = async(req,res)=> {
+const getUser = async (req, res) => {
     const userId = req.params.uid;
     const user = await usersService.getUserById(userId);
-    if(!user) return res.status(404).send({status:"error",error:"User not found"})
-    res.send({status:"success",payload:user})
-}
+    
+    if (!user) {
+        throw new AppError(ErrorTypes.NOT_FOUND, "User not found", { userId });
+    }
+    
+    res.send({ status: "success", payload: user });
+};
 
-const updateUser =async(req,res)=>{
+const updateUser = async (req, res) => {
     const updateBody = req.body;
     const userId = req.params.uid;
+    
     const user = await usersService.getUserById(userId);
-    if(!user) return res.status(404).send({status:"error", error:"User not found"})
-    const result = await usersService.update(userId,updateBody);
-    res.send({status:"success",message:"User updated"})
-}
+    if (!user) {
+        throw new AppError(ErrorTypes.NOT_FOUND, "User not found", { userId });
+    }
+    
+    await usersService.update(userId, updateBody);
+    
+    logger.info(`User updated: ${userId}`);
+    res.send({ status: "success", message: "User updated" });
+};
 
-const deleteUser = async(req,res) =>{
+const deleteUser = async (req, res) => {
     const userId = req.params.uid;
-    const result = await usersService.getUserById(userId);
-    res.send({status:"success",message:"User deleted"})
-}
+    
+    await usersService.delete(userId);
+    
+    logger.info(`User deleted: ${userId}`);
+    res.send({ status: "success", message: "User deleted" });
+};
 
 export default {
     deleteUser,
     getAllUsers,
     getUser,
     updateUser
-}
+};
