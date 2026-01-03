@@ -1,11 +1,6 @@
+import { faker } from '@faker-js/faker';
 import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
-
-// Datos para generar nombres y especies aleatorias
-const firstNames = ['Juan', 'María', 'Carlos', 'Ana', 'Pedro', 'Laura', 'Diego', 'Sofía', 'Luis', 'Valentina', 'Andrés', 'Camila', 'Jorge', 'Isabella', 'Ricardo', 'Lucía', 'Fernando', 'Paula', 'Gabriel', 'Martina'];
-const lastNames = ['García', 'Rodríguez', 'Martínez', 'López', 'González', 'Hernández', 'Pérez', 'Sánchez', 'Ramírez', 'Torres', 'Flores', 'Rivera', 'Gómez', 'Díaz', 'Reyes', 'Morales', 'Jiménez', 'Ruiz', 'Álvarez', 'Romero'];
-const petNames = ['Max', 'Bella', 'Charlie', 'Luna', 'Cooper', 'Daisy', 'Buddy', 'Sadie', 'Rocky', 'Molly', 'Bear', 'Bailey', 'Duke', 'Maggie', 'Tucker', 'Sophie', 'Jack', 'Chloe', 'Oliver', 'Lucy'];
-const species = ['dog', 'cat', 'rabbit', 'hamster', 'parrot', 'turtle', 'fish', 'guinea pig'];
 
 // Password encriptado una sola vez para reutilizar
 let hashedPassword = null;
@@ -15,14 +10,6 @@ const getHashedPassword = async () => {
         hashedPassword = await bcrypt.hash('coder123', 10);
     }
     return hashedPassword;
-};
-
-const getRandomElement = (array) => array[Math.floor(Math.random() * array.length)];
-
-const getRandomDate = (startYear = 2015, endYear = 2023) => {
-    const start = new Date(startYear, 0, 1);
-    const end = new Date(endYear, 11, 31);
-    return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
 };
 
 /**
@@ -35,16 +22,16 @@ export const generateMockUsers = async (count = 50) => {
     const users = [];
 
     for (let i = 0; i < count; i++) {
-        const firstName = getRandomElement(firstNames);
-        const lastName = getRandomElement(lastNames);
+        const firstName = faker.person.firstName();
+        const lastName = faker.person.lastName();
         
         users.push({
             _id: new mongoose.Types.ObjectId(),
             first_name: firstName,
             last_name: lastName,
-            email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}${i}@example.com`,
+            email: faker.internet.email({ firstName, lastName }).toLowerCase(),
             password: password,
-            role: Math.random() > 0.5 ? 'user' : 'admin',
+            role: faker.helpers.arrayElement(['user', 'admin']),
             pets: []
         });
     }
@@ -58,20 +45,20 @@ export const generateMockUsers = async (count = 50) => {
  * @returns {Array} Array de mascotas generadas
  */
 export const generateMockPets = (count = 100) => {
+    const species = ['dog', 'cat', 'rabbit', 'hamster', 'parrot', 'turtle', 'fish', 'guinea pig'];
     const pets = [];
 
     for (let i = 0; i < count; i++) {
         pets.push({
             _id: new mongoose.Types.ObjectId(),
-            name: getRandomElement(petNames),
-            specie: getRandomElement(species),
-            birthDate: getRandomDate(),
+            name: faker.animal.petName(),
+            specie: faker.helpers.arrayElement(species),
+            birthDate: faker.date.past({ years: 10 }),
             adopted: false,
             owner: null,
-            image: null
+            image: faker.image.urlLoremFlickr({ category: 'animals' })
         });
     }
 
     return pets;
 };
-
