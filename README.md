@@ -7,7 +7,9 @@ API REST para gestión de adopción de mascotas construida con Node.js, Express 
 - [Tecnologías](#-tecnologías)
 - [Instalación](#-instalación)
 - [Uso con Docker](#-uso-con-docker)
+- [Docker Hub](#-docker-hub)
 - [Variables de Entorno](#-variables-de-entorno)
+- [Documentación API](#-documentación-api)
 - [Endpoints](#-endpoints)
 - [Estructura del Proyecto](#-estructura-del-proyecto)
 - [Testing](#-testing)
@@ -74,6 +76,58 @@ docker-compose down -v
 
 La API estará disponible en `http://localhost:8080`
 
+### Construir y subir imagen a Docker Hub
+
+```bash
+# Construir la imagen
+docker build -t tu-usuario/adoptme-api:latest .
+
+# Iniciar sesión en Docker Hub
+docker login
+
+# Subir la imagen
+docker push tu-usuario/adoptme-api:latest
+```
+
+## 🐋 Docker Hub
+
+### Imagen Oficial del Proyecto
+
+La imagen de Docker de este proyecto está disponible públicamente en Docker Hub:
+
+**🔗 Link de la imagen:** [adoptme-api en Docker Hub](https://hub.docker.com/r/TU_USUARIO/adoptme-api)
+
+### Uso de la imagen desde Docker Hub
+
+```bash
+# Descargar la imagen
+docker pull TU_USUARIO/adoptme-api:latest
+
+# Ejecutar el contenedor
+docker run -d \
+  -p 8080:8080 \
+  -e MONGO_URL=mongodb://tu-mongo-host:27017/adoptme \
+  --name adoptme-api \
+  TU_USUARIO/adoptme-api:latest
+
+# Ver logs
+docker logs -f adoptme-api
+
+# Detener el contenedor
+docker stop adoptme-api
+
+# Eliminar el contenedor
+docker rm adoptme-api
+```
+
+### Características de la imagen
+
+- **Base:** Node.js 22 Alpine (imagen ligera)
+- **Tamaño:** ~150MB aproximadamente
+- **Puerto expuesto:** 8080
+- **Variables de entorno configurables:** `PORT`, `MONGO_URL`
+- **Optimizada para producción:** Solo dependencias de producción incluidas
+
 ## ⚙️ Variables de Entorno
 
 | Variable | Default | Descripción |
@@ -82,7 +136,32 @@ La API estará disponible en `http://localhost:8080`
 | `MONGO_URL` | `mongodb://localhost:27017/adoptme` | URL de conexión a MongoDB |
 | `NODE_ENV` | `development` | Entorno (`development` / `production`) |
 
-## 📡 Endpoints
+## � Documentación API
+
+El proyecto incluye documentación interactiva de la API con **Swagger/OpenAPI 3.0**.
+
+### Acceder a la documentación
+
+Una vez que el servidor esté corriendo, accede a:
+
+🔗 **http://localhost:8080/api-docs**
+
+En la interfaz de Swagger podrás:
+- ✅ Ver todos los endpoints disponibles
+- ✅ Probar los endpoints directamente desde el navegador
+- ✅ Ver los esquemas de datos (request/response)
+- ✅ Ver ejemplos de uso
+- ✅ Ver códigos de estado HTTP y respuestas
+
+### Módulos documentados
+
+- ✅ **Users** - Gestión completa de usuarios (CRUD)
+- ✅ **Pets** - Gestión de mascotas (CRUD + upload de imágenes)
+- ✅ **Adoptions** - Sistema de adopciones completo
+- ✅ **Sessions** - Autenticación, registro y login
+- ✅ **Mocks** - Generación de datos de prueba
+
+## �📡 Endpoints
 
 ### Users
 
@@ -223,9 +302,61 @@ src/
 
 ## 🧪 Testing
 
+El proyecto incluye tests funcionales completos usando **Mocha**, **Chai** y **Supertest**.
+
+### Ejecutar tests
+
 ```bash
-# Ejecutar tests
+# Ejecutar todos los tests
 npm test
+
+# Ejecutar solo tests de adopciones
+npm run test:adoptions
+```
+
+### Cobertura de tests
+
+#### Tests de Adoptions (adoption.router.js)
+
+✅ **GET /api/adoptions** - Obtener todas las adopciones
+- Verifica respuesta exitosa
+- Verifica estructura del array de adopciones
+- Valida propiedades requeridas
+
+✅ **GET /api/adoptions/:aid** - Obtener una adopción específica
+- Obtiene adopción por ID válido
+- Retorna 404 si no existe
+- Valida ID inválido
+
+✅ **POST /api/adoptions/:uid/:pid** - Crear nueva adopción
+- Crea adopción exitosamente
+- Valida usuario existente (error 404)
+- Valida mascota existente (error 404)
+- Previene adopción de mascota ya adoptada
+
+### Antes de ejecutar los tests
+
+1. **Asegúrate de que el servidor esté corriendo:**
+   ```bash
+   npm run dev
+   ```
+
+2. **La base de datos debe estar disponible:**
+   ```bash
+   # Si usas Docker
+   docker-compose up mongo
+   
+   # O MongoDB local
+   mongod
+   ```
+
+3. **Los tests usan la base de datos `adoptme_test` por defecto**
+
+### Estructura de tests
+
+```
+test/
+└── adoptions.test.js    # Tests funcionales de adopciones
 ```
 
 ## 📝 Logging

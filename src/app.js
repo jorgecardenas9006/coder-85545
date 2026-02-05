@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
+import cors from 'cors';
 
 import usersRouter from './routes/users.router.js';
 import petsRouter from './routes/pets.router.js';
@@ -10,6 +11,7 @@ import mocksRouter from './routes/mocks.router.js';
 
 import logger, { httpLogger } from './utils/logger.js';
 import errorHandler from './middlewares/errorHandler.js';
+import { swaggerUi, swaggerSpec } from './config/swagger.js';
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -20,9 +22,13 @@ mongoose.connect(process.env.MONGO_URL || 'mongodb://localhost:27017/adoptme')
     .catch((error) => logger.fatal('Failed to connect to MongoDB', { error: error.message }));
 
 // Middlewares
+app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
 app.use(httpLogger);
+
+// Swagger Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes
 app.use('/api/users', usersRouter);
